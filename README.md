@@ -18,19 +18,24 @@ Si une ancienne base existe, supprimer biblio.db puis refaire db:push et seed.
 
 Comptes : admin@biblio.fr / admin123 (admin) et lecteur@biblio.fr / lecteur123 (lecteur).
 
-## Endpoints ajoutés
+## Endpoints
 | Méthode | URL | Accès |
 |---|---|---|
+| GET | /api/livres?recherche=&categorie=&page=&limite= | public |
+| GET | /api/livres/:id | public |
+| POST | /api/livres | connecté |
+| PUT | /api/livres/:id | connecté |
+| DELETE | /api/livres/:id | admin |
+| GET | /api/auteurs et /api/auteurs/:id | public |
+| POST | /api/auteurs | admin |
+| POST | /api/auth/inscription et /api/auth/connexion | public |
 | GET | /api/categories | public |
 | POST | /api/categories | admin |
-| GET | /api/livres?categorie=2 | public |
 | POST | /api/emprunts | connecté |
 | GET | /api/emprunts/moi | connecté |
 | PATCH | /api/emprunts/:id/retour | connecté (propriétaire ou admin) |
 | GET | /api/emprunts?enRetard=true | admin |
 | GET | /api/stats/top-livres (bonus) | public |
-
-Les endpoints de la v1 (livres, auteurs, auth) n'ont pas changé.
 
 Règles : un livre emprunté par une seule personne à la fois, 3 emprunts max en cours, retour prévu 14 jours après.
 Les calculs sont dans src/utils/emprunts.js.
