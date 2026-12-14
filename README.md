@@ -1,41 +1,46 @@
-# 📚 Biblio API — démo « bonnes pratiques 2026 »
+# Biblio API v2
 
-API REST Node.js + Express + **ORM Drizzle** + SQLite, avec validation (Zod), authentification JWT, rôles, sécurité et tests.
+API Node.js + Express + Drizzle ORM + SQLite (Zod, JWT).
+Version 2 du projet biblio-api-demo : ajout des catégories et des emprunts.
 
-## Démarrer (5 commandes)
+AUBRY Manon
+
+## Lancer le projet
 ```bash
 npm install
-cp .env.example .env        # (Windows : copy .env.example .env)
-npm run db:push             # crée les tables à partir du schéma (src/db/schema.js)
-npm run seed                # remplit la base (3 auteurs, 4 livres, 2 utilisateurs)
-npm run dev                 # lance l'API → http://localhost:3000/api/livres
+cp .env.example .env        # Windows : copy .env.example .env
+npm run db:push
+npm run seed
+npm run dev                 # http://localhost:3000/api/livres
+npm test                    # relance le seed puis lance les tests
 ```
-Autres commandes : `npm test` (tests automatiques) · `npm run db:studio` (voir la base dans le navigateur).
+Si une ancienne base existe, supprimer biblio.db puis refaire db:push et seed.
 
-Comptes de test : `admin@biblio.fr / admin123` et `lecteur@biblio.fr / lecteur123`.
+Comptes : admin@biblio.fr / admin123 (admin) et lecteur@biblio.fr / lecteur123 (lecteur).
 
-## Tester avec Postman
-Importer `biblio-api.postman_collection.json`, puis lancer les requêtes dans l'ordre (la connexion enregistre le token automatiquement).
-
-## Organisation du code
-```
-src/
-  db/schema.js        ← les tables (auteurs, livres, utilisateurs) et leurs relations
-  db/index.js         ← la connexion à la base
-  db/seed.js          ← les données de départ
-  routes/             ← une route par ressource (auth, livres, auteurs)
-  middlewares/        ← validation, authentification, gestion des erreurs
-  app.js              ← assemblage de l'application (sécurité, routes)
-  server.js           ← démarrage du serveur
-tests/api.test.js     ← tests automatiques
-```
-
-## Les routes
-| Méthode | Route | Accès |
+## Endpoints ajoutés
+| Méthode | URL | Accès |
 |---|---|---|
-| GET | /api/livres?recherche=&page=&limite= | public |
-| GET | /api/livres/:id · /api/auteurs · /api/auteurs/:id | public |
-| POST | /api/auth/inscription · /api/auth/connexion | public (limité : 20 essais / 15 min) |
-| POST · PUT | /api/livres · /api/livres/:id | connecté |
-| DELETE | /api/livres/:id | admin |
-| POST | /api/auteurs | admin |
+| GET | /api/categories | public |
+| POST | /api/categories | admin |
+| GET | /api/livres?categorie=2 | public |
+| POST | /api/emprunts | connecté |
+| GET | /api/emprunts/moi | connecté |
+| PATCH | /api/emprunts/:id/retour | connecté (propriétaire ou admin) |
+| GET | /api/emprunts?enRetard=true | admin |
+| GET | /api/stats/top-livres (bonus) | public |
+
+Les endpoints de la v1 (livres, auteurs, auth) n'ont pas changé.
+
+Règles : un livre emprunté par une seule personne à la fois, 3 emprunts max en cours, retour prévu 14 jours après.
+Les calculs sont dans src/utils/emprunts.js.
+
+## Postman
+Dans le dossier postman/ : la collection Biblio v2 et l'environnement Biblio local (baseUrl, token).
+Faire `npm run seed` avant de lancer la collection dans le Runner.
+
+## Docs
+- docs/schema.png : schéma de la base
+- docs/reponses.md : réponses aux questions 1.2 à 1.4
+- docs/capture_Run.png : capture du Runner Postman
+- docs/openapi.yaml : doc OpenAPI des nouveaux endpoints (bonus)

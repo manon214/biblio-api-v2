@@ -1,0 +1,119 @@
+openapi: 3.0.3
+info:
+  title: Biblio API v2
+  version: 2.0.0
+  description: Endpoints ajoutés dans la v2 (catégories, emprunts)
+servers:
+  - url: http://localhost:3000
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Erreur:
+      type: object
+      properties: { erreur: { type: string } }
+    Categorie:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        nom: { type: string, example: Roman }
+    Emprunt:
+      type: object
+      properties:
+        id: { type: integer, example: 2 }
+        livreId: { type: integer, example: 2 }
+        utilisateurId: { type: integer, example: 2 }
+        dateEmprunt: { type: string, example: '2026-12-15' }
+        dateRetourPrevue: { type: string, example: '2026-12-29' }
+        dateRetour: { type: string, nullable: true, example: null }
+  responses:
+    E400: { description: Données invalides, content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
+    E401: { description: Non connecté, content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
+    E403: { description: Accès interdit, content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
+    E404: { description: Introuvable, content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
+    E409: { description: Conflit, content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
+paths:
+  /api/categories:
+    get:
+      tags: [Catégories]
+      summary: Liste des catégories avec leurs livres
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Catégories]
+      summary: Créer une catégorie (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [nom], properties: { nom: { type: string, minLength: 2, example: Policier } } }
+      responses:
+        '201': { description: Créée, content: { application/json: { schema: { $ref: '#/components/schemas/Categorie' } } } }
+        '400': { $ref: '#/components/responses/E400' }
+        '401': { $ref: '#/components/responses/E401' }
+        '403': { $ref: '#/components/responses/E403' }
+        '409': { $ref: '#/components/responses/E409' }
+  /api/livres:
+    get:
+      tags: [Livres]
+      summary: Liste paginée des livres (filtres recherche et catégorie)
+      parameters:
+        - { name: recherche, in: query, schema: { type: string } }
+        - { name: categorie, in: query, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: limite, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+  /api/emprunts:
+    post:
+      tags: [Emprunts]
+      summary: Emprunter un livre (dates calculées par le serveur)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [livreId], properties: { livreId: { type: integer, example: 2 } } }
+      responses:
+        '201': { description: Emprunt créé, content: { application/json: { schema: { $ref: '#/components/schemas/Emprunt' } } } }
+        '400': { $ref: '#/components/responses/E400' }
+        '401': { $ref: '#/components/responses/E401' }
+        '404': { $ref: '#/components/responses/E404' }
+        '409': { $ref: '#/components/responses/E409' }
+    get:
+      tags: [Emprunts]
+      summary: Tous les emprunts (admin) ; enRetard=true pour les retards
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: enRetard, in: query, schema: { type: boolean } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/E401' }
+        '403': { $ref: '#/components/responses/E403' }
+  /api/emprunts/moi:
+    get:
+      tags: [Emprunts]
+      summary: Mes emprunts (en cours et rendus) avec le livre
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/E401' }
+  /api/emprunts/{id}/retour:
+    patch:
+      tags: [Emprunts]
+      summary: Rendre un livre (propriétaire de l'emprunt ou admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Rendu, content: { application/json: { schema: { $ref: '#/components/schemas/Emprunt' } } } }
+        '403': { $ref: '#/components/responses/E403' }
+        '404': { $ref: '#/components/responses/E404' }
+        '409': { $ref: '#/components/responses/E409' }
+  /api/stats/top-livres:
+    get:
+      tags: [Stats]
+      summary: Les 3 livres les plus empruntés (bonus)
+      responses:
+        '200': { description: OK }
