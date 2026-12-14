@@ -6,6 +6,9 @@ import rateLimit from 'express-rate-limit';
 import authRoutes from './routes/auth.js';
 import livresRoutes from './routes/livres.js';
 import auteursRoutes from './routes/auteurs.js';
+import categoriesRoutes from './routes/categories.js';
+import empruntsRoutes from './routes/emprunts.js';
+import statsRoutes from './routes/stats.js';
 import { routeInconnue, gestionErreurs } from './middlewares/erreurs.js';
 
 const app = express();
@@ -18,6 +21,9 @@ app.get('/api/sante', (req, res) => res.json({ statut: 'ok' }));   // vérifier 
 app.use('/api/auth', authRoutes);
 app.use('/api/livres', livresRoutes);
 app.use('/api/auteurs', auteursRoutes);
+app.use('/api/categories', categoriesRoutes);
+app.use('/api/emprunts', empruntsRoutes);
+app.use('/api/stats', statsRoutes);
 
 app.use(routeInconnue);
 app.use(gestionErreurs);

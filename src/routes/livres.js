@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { eq, like } from 'drizzle-orm';
+import { and, eq, like } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { livres } from '../db/schema.js';
 import { validate } from '../middlewares/validate.js';
@@ -11,6 +11,7 @@ const LivreSchema = z.object({
   titre: z.string().min(1, 'titre obligatoire'),
   annee: z.number().int().min(0).max(2100).optional(),
   auteurId: z.number().int().positive(),
+  categorieId: z.number().int().positive().optional(),
 });
 
 // GET /api/livres?recherche=petit&page=1&limite=10  (public)
@@ -18,8 +19,12 @@ router.get('/', (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limite = Math.min(50, Number(req.query.limite) || 10);          // pagination : jamais tout d'un coup
   const resultat = db.query.livres.findMany({
-    where: req.query.recherche ? like(livres.titre, `%${req.query.recherche}%`) : undefined,   // requête paramétrée : pas d'injection SQL
-    with: { auteur: true },                                                                    // jointure : le livre + son auteur
+    // and() ignore les conditions undefined, donc les deux filtres sont optionnels
+    where: and(
+      req.query.recherche ? like(livres.titre, `%${req.query.recherche}%`) : undefined,
+      req.query.categorie ? eq(livres.categorieId, Number(req.query.categorie)) : undefined,
+    ),
+    with: { auteur: true, categorie: true },
     limit: limite, offset: (page - 1) * limite,
   }).sync();
   res.json({ page, limite, donnees: resultat });
